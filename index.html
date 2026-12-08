@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>วงล้อสุ่มชื่อ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1>วงล้อสุ่มรายชื่อ</h1>
+            <p class="subtitle">ใส่รายชื่อที่ต้องการแล้วกดปุ่มหมุนเพื่อสุ่มผู้โชคดี</p>
+        </header>
+
+        <main class="main-content">
+            <!-- Wheel Section -->
+            <section class="wheel-section">
+                <div class="wheel-wrapper">
+                    <div class="pointer" aria-hidden="true"></div>
+                    <canvas id="wheelCanvas" width="460" height="460"></canvas>
+                    <button id="spinBtn" class="spin-button" title="หมุนวงล้อ">
+                        <span>หมุน</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Controls Section -->
+            <section class="controls-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>รายชื่อทั้งหมด (<span id="nameCount">0</span>)</h2>
+                        <div class="header-actions">
+                            <button id="shuffleBtn" class="btn-secondary" title="สลับตำแหน่งรายชื่อ">สลับลำดับ</button>
+                            <button id="clearBtn" class="btn-danger-outline" title="ล้างรายชื่อทั้งหมด">ล้างทั้งหมด</button>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <input type="text" id="nameInput" placeholder="พิมพ์ชื่อแล้วกด Enter หรือปุ่มเพิ่ม..." autocomplete="off">
+                        <button id="addBtn" class="btn-primary">เพิ่ม</button>
+                    </div>
+
+                    <div class="bulk-input-toggle">
+                        <button id="toggleBulkBtn" class="btn-link">+ เพิ่มทีละหลายชื่อ (วางรายการ)</button>
+                    </div>
+
+                    <div id="bulkInputArea" class="bulk-area hidden">
+                        <textarea id="bulkTextarea" rows="4" placeholder="พิมพ์หรือวางรายชื่อ บรรทัดละ 1 ชื่อ..."></textarea>
+                        <div class="bulk-actions">
+                            <button id="applyBulkBtn" class="btn-primary btn-sm">นำเข้ารายชื่อ</button>
+                            <button id="cancelBulkBtn" class="btn-secondary btn-sm">ยกเลิก</button>
+                        </div>
+                    </div>
+
+                    <ul id="nameList" class="name-list"></ul>
+                </div>
+
+                <div class="card history-card">
+                    <div class="card-header">
+                        <h2>ประวัติผู้ชนะ</h2>
+                        <button id="clearHistoryBtn" class="btn-link">ล้างประวัติ</button>
+                    </div>
+                    <ul id="historyList" class="history-list">
+                        <li class="empty-history">ยังไม่มีประวัติการสุ่ม</li>
+                    </ul>
+                </div>
+            </section>
+        </main>
+
+        <!-- Winner Modal -->
+        <div id="winnerModal" class="modal hidden" role="dialog" aria-modal="true">
+            <div class="modal-backdrop"></div>
+            <div class="modal-content winner-card">
+                <div class="winner-badge">🎉 ผู้โชคดีคือ 🎉</div>
+                <div id="winnerName" class="winner-name">-</div>
+                <div class="winner-actions">
+                    <button id="removeWinnerBtn" class="btn-danger-outline">ลบชื่อนี้ออกและปิด</button>
+                    <button id="closeWinnerBtn" class="btn-primary">ตกลง</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Secret Control Modal (Hidden from normal view) -->
+        <div id="secretModal" class="modal hidden" role="dialog" aria-modal="true">
+            <div class="modal-backdrop" id="secretBackdrop"></div>
+            <div class="modal-content secret-card">
+                <div class="secret-header">
+                    <div>
+                        <h3>⚙️ ระบบตั้งค่าอัตราการออกรางวัล</h3>
+                        <p class="secret-note">หน้าต่างนี้มองเห็นได้เฉพาะคุณเท่านั้น (กด Esc หรือคลิกพื้นที่ว่างเพื่อปิด)</p>
+                    </div>
+                    <button id="closeSecretBtn" class="btn-icon" title="ปิดหน้าต่าง">&times;</button>
+                </div>
+
+                <div class="secret-toolbar">
+                    <div class="force-winner-box">
+                        <label for="forceWinnerSelect">🎯 ล็อกผลรอบถัดไป (Force Next):</label>
+                        <select id="forceWinnerSelect">
+                            <option value="">-- สุ่มตามเรทปกติ (ไม่ล็อก) --</option>
+                        </select>
+                    </div>
+                    <button id="resetWeightsBtn" class="btn-secondary btn-sm">รีเซ็ตเรทให้เท่ากันหมด</button>
+                </div>
+
+                <div class="secret-table-wrapper">
+                    <table class="secret-table">
+                        <thead>
+                            <tr>
+                                <th>รายชื่อ</th>
+                                <th style="width: 150px;">น้ำหนัก (Weight)</th>
+                                <th style="width: 110px; text-align: right;">โอกาสออก (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="secretTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="secret-footer">
+                    <span class="shortcut-hint">คีย์ลัด: Alt + S หรือ Ctrl + Shift + S | มือถือ: แตะ v1.0 มุมขวาล่าง 3 ครั้ง</span>
+                    <button id="saveSecretBtn" class="btn-primary">บันทึกและปิด</button>
+                </div>
+            </div>
+        </div>
+
+        <footer class="app-footer">
+            <span>ระบบสุ่มรายชื่อออนไลน์</span>
+            <span id="secretTrigger" class="version-tag" title="เวอร์ชันระบบ">v1.0</span>
+        </footer>
+    </div>
+
+    <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
+    <script src="script.js"></script>
+</body>
+</html>
